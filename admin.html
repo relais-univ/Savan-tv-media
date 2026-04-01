@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Savane TV – Admin</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f5f5f5;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .login-container h2 {
+            color: #4CAF50;
+            margin-bottom: 20px;
+        }
+
+        .login-container input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .login-container button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .admin-panel {
+            max-width: 700px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .card {
+            background: #f9f9f9;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+        }
+
+        .card h3 {
+            color: #4CAF50;
+            margin-bottom: 15px;
+            border-left: 4px solid #FFC107;
+            padding-left: 10px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-right: 8px;
+            margin-top: 5px;
+        }
+
+        .logout-btn {
+            background: #666;
+            margin-bottom: 20px;
+        }
+
+        .success {
+            background: #4CAF50;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            margin: 10px 0;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ÉCRAN DE CONNEXION -->
+    <div id="loginScreen">
+        <div class="login-container">
+            <h2>🔐 Accès Admin Savane TV</h2>
+            <input type="password" id="passwordInput" placeholder="Mot de passe">
+            <button onclick="checkPassword()">Se connecter</button>
+            <p style="margin-top:15px; font-size:12px;">Espace réservé au personnel Savane TV</p>
+        </div>
+    </div>
+
+    <!-- INTERFACE ADMIN (cachée par défaut) -->
+    <div id="adminPanel" style="display: none;">
+        <div class="admin-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="color:#4CAF50;">🔧 Savane TV – Administration</h2>
+                <button class="logout-btn" onclick="logout()">Déconnexion</button>
+            </div>
+
+            <div id="successMsg" class="success"></div>
+
+            <!-- DIRECT TV -->
+            <div class="card">
+                <h3>📡 DIRECT TV</h3>
+                <input type="text" id="directUrl" placeholder="https://.../video.mp4 ou lien m3u8">
+                <button onclick="saveDirect()">Mettre à jour</button>
+            </div>
+
+            <!-- INFOS SITE -->
+            <div class="card">
+                <h3>📱 INFORMATIONS</h3>
+                <label>Slogan :</label>
+                <input type="text" id="slogan" value="« La chaîne de tous les Burkinabè »">
+                <label>WhatsApp :</label>
+                <input type="text" id="whatsappNumber" value="63 98 97 73">
+                <label>Canal+ :</label>
+                <input type="text" id="canalNumber" value="Canal+ n°265">
+                <label>TNT :</label>
+                <input type="text" id="tntNumber" value="TNT n°15">
+                <label>Site web :</label>
+                <input type="text" id="website" value="www.savane.bf">
+                <button onclick="saveInfos()">Mettre à jour</button>
+            </div>
+
+            <!-- PUBLICITÉS -->
+            <div class="card">
+                <h3>📢 PUBLICITÉS</h3>
+                <div id="pubsList"></div>
+                <button onclick="addPub()">+ Ajouter une pub</button>
+            </div>
+
+            <!-- ÉMISSIONS -->
+            <div class="card">
+                <h3>📺 ÉMISSIONS</h3>
+                <div id="emissionsList"></div>
+                <button onclick="addEmission()">+ Ajouter une émission</button>
+            </div>
+
+            <div class="card">
+                <h3>💡 AIDE</h3>
+                <p style="font-size:13px;">• Le direct : lien vidéo .mp4 ou .m3u8<br>
+                • Les émissions : titre, type, heure, lien vidéo<br>
+                • Les pubs : titre, texte, lien</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration par défaut
+        let config = {
+            directUrl: "",
+            slogan: "« La chaîne de tous les Burkinabè »",
+            siteInfos: {
+                whatsapp: "63 98 97 73",
+                canal: "Canal+ n°265",
+                tnt: "TNT n°15",
+                website: "www.savane.bf"
+            },
+            emissions: [
+                { nom: "JT 13h", type: "Journal", heure: "13h", url: "", download: true },
+                { nom: "JT 19h30", type: "Journal", heure: "19h30", url: "", download: true },
+                { nom: "Savane Info", type: "Actualités", heure: "20h", url: "", download: true },
+                { nom: "Terre d'Afrique", type: "Magazine", heure: "", url: "", download: true },
+                { nom: "Culture Savane", type: "Divertissement", heure: "", url: "", download: true },
+                { nom: "Espoir Jeunes", type: "Éducatif", heure: "", url: "", download: true }
+            ],
+            pubs: [
+                { titre: "Brakina", texte: "La boisson du Burkina", url: "https://www.brakina.bf" },
+                { titre: "Orange Burkina", texte: "Internet 5G", url: "https://www.orange.bf" },
+                { titre: "Coris Bank", texte: "Votre banque", url: "https://www.coris.bf" }
+            ],
+            pubsEnabled: true,
+            emissionsEnabled: true
+        };
+
+        // Fonction de connexion
+        window.checkPassword = function() {
+            let pwd = document.getElementById('passwordInput').value;
+            if (pwd === '7778888') {
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                chargerConfig();
+                localStorage.setItem('savane_admin_logged', 'true');
+            } else {
+                alert('Mot de passe incorrect');
+            }
+        };
+
+        window.logout = function() {
+            localStorage.removeItem('savane_admin_logged');
+            document.getElementById('adminPanel').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'block';
+        };
+
+        function chargerConfig() {
+            let saved = localStorage.getItem('savane_config');
+            if (saved) {
+                try {
+                    let savedConfig = JSON.parse(saved);
+                    config = { ...config, ...savedConfig };
+                } catch(e) {}
+            }
+            afficherFormulaire();
+        }
+
+        function sauvegarderConfig() {
+            localStorage.setItem('savane_config', JSON.stringify(config));
+            afficherFormulaire();
+            showMessage('✅ Configuration sauvegardée !');
+        }
+
+        function afficherFormulaire() {
+            document.getElementById('directUrl').value = config.directUrl || '';
+            document.getElementById('slogan').value = config.slogan;
+            document.getElementById('whatsappNumber').value = config.siteInfos.whatsapp;
+            document.getElementById('canalNumber').value = config.siteInfos.canal;
+            document.getElementById('tntNumber').value = config.siteInfos.tnt;
+            document.getElementById('website').value = config.siteInfos.website;
+
+            // Afficher les pubs
+            let pubsHtml = '';
+            config.pubs.forEach((pub, i) => {
+                pubsHtml += `
+                    <div style="background:white; padding:10px; margin:10px 0; border-radius:8px;">
+                        <input type="text" value="${pub.titre}" id="pubTitre${i}" placeholder="Titre">
+                        <input type="text" value="${pub.texte}" id="pubTexte${i}" placeholder="Texte">
+                        <input type="text" value="${pub.url}" id="pubUrl${i}" placeholder="Lien">
+                        <button onclick="supprimerPub(${i})">Supprimer</button>
+                    </div>
+                `;
+            });
+            document.getElementById('pubsList').innerHTML = pubsHtml;
+
+            // Afficher les émissions
+            let emissionsHtml = '';
+            config.emissions.forEach((em, i) => {
+                emissionsHtml += `
+                    <div style="background:white; padding:10px; margin:10px 0; border-radius:8px;">
+                        <input type="text" value="${em.nom}" id="emNom${i}" placeholder="Nom">
+                        <input type="text" value="${em.type}" id="emType${i}" placeholder="Type">
+                        <input type="text" value="${em.heure}" id="emHeure${i}" placeholder="Heure">
+                        <input type="text" value="${em.url}" id="emUrl${i}" placeholder="Lien vidéo">
+                        <label><input type="checkbox" id="emDownload${i}" ${em.download ? 'checked' : ''}> Autoriser téléchargement</label>
+                        <button onclick="supprimerEmission(${i})">Supprimer</button>
+                    </div>
+                `;
+            });
+            document.getElementById('emissionsList').innerHTML = emissionsHtml;
+        }
+
+        function saveDirect() {
+            config.directUrl = document.getElementById('directUrl').value;
+            sauvegarderConfig();
+        }
+
+        function saveInfos() {
+            config.slogan = document.getElementById('slogan').value;
+            config.siteInfos = {
+                whatsapp: document.getElementById('whatsappNumber').value,
+                canal: document.getElementById('canalNumber').value,
+                tnt: document.getElementById('tntNumber').value,
+                website: document.getElementById('website').value
+            };
+            sauvegarderConfig();
+        }
+
+        function addPub() {
+            config.pubs.push({ titre: "Nouvelle pub", texte: "", url: "" });
+            sauvegarderConfig();
+        }
+
+        function addEmission() {
+            config.emissions.push({ nom: "Nouvelle émission", type: "Magazine", heure: "", url: "", download: true });
+            sauvegarderConfig();
+        }
+
+        function supprimerPub(index) {
+            config.pubs.splice(index, 1);
+            sauvegarderConfig();
+        }
+
+        function supprimerEmission(index) {
+            config.emissions.splice(index, 1);
+            sauvegarderConfig();
+        }
+
+        function showMessage(msg) {
+            let msgDiv = document.getElementById('successMsg');
+            msgDiv.innerText = msg;
+            msgDiv.style.display = 'block';
+            setTimeout(() => {
+                msgDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        // Sauvegarde automatique des modifications
+        window.saveAll = function() {
+            // Récupérer les pubs
+            for (let i = 0; i < config.pubs.length; i++) {
+                let titre = document.getElementById(`pubTitre${i}`);
+                let texte = document.getElementById(`pubTexte${i}`);
+                let url = document.getElementById(`pubUrl${i}`);
+                if (titre) config.pubs[i].titre = titre.value;
+                if (texte) config.pubs[i].texte = texte.value;
+                if (url) config.pubs[i].url = url.value;
+            }
+            // Récupérer les émissions
+            for (let i = 0; i < config.emissions.length; i++) {
+                let nom = document.getElementById(`emNom${i}`);
+                let type = document.getElementById(`emType${i}`);
+                let heure = document.getElementById(`emHeure${i}`);
+                let url = document.getElementById(`emUrl${i}`);
+                let download = document.getElementById(`emDownload${i}`);
+                if (nom) config.emissions[i].nom = nom.value;
+                if (type) config.emissions[i].type = type.value;
+                if (heure) config.emissions[i].heure = heure.value;
+                if (url) config.emissions[i].url = url.value;
+                if (download) config.emissions[i].download = download.checked;
+            }
+            sauvegarderConfig();
+        };
+
+        // Vérifier si déjà connecté
+        if (localStorage.getItem('savane_admin_logged') === 'true') {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('adminPanel').style.display = 'block';
+            chargerConfig();
+        }
+
+        // Sauvegarde automatique avant de quitter
+        window.addEventListener('beforeunload', function() {
+            if (document.getElementById('adminPanel').style.display !== 'none') {
+                // Récupérer les valeurs avant de sauvegarder
+                for (let i = 0; i < config.pubs.length; i++) {
+                    let titre = document.getElementById(`pubTitre${i}`);
+                    let texte = document.getElementById(`pubTexte${i}`);
+                    let url = document.getElementById(`pubUrl${i}`);
+                    if (titre) config.pubs[i].titre = titre.value;
+                    if (texte) config.pubs[i].texte = texte.value;
+                    if (url) config.pubs[i].url = url.value;
+                }
+                for (let i = 0; i < config.emissions.length; i++) {
+                    let nom = document.getElementById(`emNom${i}`);
+                    let type = document.getElementById(`emType${i}`);
+                    let heure = document.getElementById(`emHeure${i}`);
+                    let url = document.getElementById(`emUrl${i}`);
+                    let download = document.getElementById(`emDownload${i}`);
+                    if (nom) config.emissions[i].nom = nom.value;
+                    if (type) config.emissions[i].type = type.value;
+                    if (heure) config.emissions[i].heure = heure.value;
+                    if (url) config.emissions[i].url = url.value;
+                    if (download) config.emissions[i].download = download.checked;
+                }
+                localStorage.setItem('savane_config', JSON.stringify(config));
+            }
+        });
+    </script>
+</body>
+</html>
